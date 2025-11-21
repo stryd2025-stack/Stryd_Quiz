@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Stryd Quiz</title>
+<style>
+ body {
+   margin: 0;
+   background: #0f0f0f;
+   font-family: Arial, sans-serif;
+   color: #fff;
+   display: flex;
+   justify-content: center;
+   align-items: center;
+   height: 100vh;
+ }
+ .card {
+   background: #1a1a1a;
+   padding: 30px;
+   border-radius: 20px;
+   box-shadow: 0 0 25px rgba(0,0,0,0.5);
+   width: 380px;
+   text-align: center;
+   opacity: 0;
+   transform: scale(0.9);
+   transition: 0.4s ease;
+ }
+ .show {
+   opacity: 1;
+   transform: scale(1);
+ }
+ button {
+   width: 100%;
+   padding: 12px;
+   margin-top: 12px;
+   border: none;
+   border-radius: 10px;
+   background: #333;
+   color: white;
+   cursor: pointer;
+   font-size: 16px;
+   transition: 0.3s;
+ }
+ button:hover {
+   background: #555;
+ }
+ .hearts {
+   font-size: 28px;
+   margin-bottom: 15px;
+ }
+ .hidden { display: none; }
+ .correct { background: #0f0 !important; }
+ .wrong { background: #f00 !important; }
+</style>
+</head>
+<body>
+
+<div class="card show" id="inicio">
+  <h2>Stryd Quiz</h2>
+  <p>Ingresa tu usuario:</p>
+  <input type="text" id="usuario" style="width:100%; padding:8px; border-radius:8px; border:none; margin-bottom:10px;">
+  <p>"Bienvenido a Stryd Quiz, deberás responder unas sencillas preguntas y obtendrás descuentos increíbles en la tienda"</p>
+  <button onclick="iniciarQuiz()">Comenzar</button>
+</div>
+
+<div class="card hidden" id="juego">
+  <div class="hearts" id="vidas"></div>
+  <h3 id="pregunta"></h3>
+  <div id="opciones"></div>
+</div>
+
+<div class="card hidden" id="final">
+  <h2 id="resultado"></h2>
+  <p id="codigo"></p>
+  <p>Para obtener el descuento manda <b>captura de pantalla</b> de tu código al WhatsApp:<br><b>+52 951 803 8726</b></p>
+  <button onclick="location.reload()">Reiniciar</button>
+</div>
+
+<script>
+let vidas = 3;
+let indice = 0;
+let descuento = 0;
+let bloqueo = false;
+
+const preguntas = [
+  {q:"¿Cuál es el país más grande del mundo?", o:["China","Canadá","Rusia","EE.UU"], c:2},
+  {q:"¿Cuál es el río más largo del mundo?", o:["Nilo","Amazonas","Yangtsé","Misisipi"], c:1},
+  {q:"¿Qué continente es el más pequeño?", o:["Europa","Oceanía","África","Antártida"], c:1},
+  {q:"¿Cuál es el océano más grande?", o:["Índico","Atlántico","Ártico","Pacífico"], c:3},
+  {q:"¿Qué planeta es el más grande?", o:["Saturno","Urano","Júpiter","Neptuno"], c:2},
+  {q:"¿Cuál es el metal más caro?", o:["Oro","Rodio","Platino","Osmio"], c:1},
+  {q:"¿Dónde se inventó el papel?", o:["Egipto","China","Grecia","India"], c:1},
+  {q:"¿Cuál es el animal más rápido del mundo?", o:["Guepardo","Halcón peregrino","Tiburón mako","Leopardo"], c:1},
+  {q:"¿Cuál es el país con más habitantes?", o:["India","China","EE.UU","Indonesia"], c:0},
+  {q:"¿Cuál es el desierto más grande?", o:["Sahara","Antártida","Gobi","Kalahari"], c:1},
+  {q:"¿Qué país creó el sushi?", o:["China","Corea","Japón","Vietnam"], c:2},
+  {q:"¿Dónde está la Torre Eiffel?", o:["Roma","París","Londres","Madrid"], c:1},
+  {q:"¿Cuál es el lago más profundo?", o:["Titicaca","Baikal","Ontario","Michigan"], c:1},
+  {q:"¿Cuál es el idioma más hablado?", o:["Inglés","Hindi","Español","Mandarín"], c:3},
+  {q:"¿Qué país ganó el primer mundial?", o:["Brasil","Argentina","Uruguay","Alemania"], c:2},
+  {q:"¿Cuál es la montaña más alta?", o:["K2","Makalu","Everest","Lhotse"], c:2},
+  {q:"¿Cuál es el país más visitado?", o:["España","EE.UU","Francia","Italia"], c:2},
+  {q:"¿Qué gas respiramos principalmente?", o:["Oxígeno","Nitrógeno","CO2","Hidrógeno"], c:1},
+  {q:"¿Qué país es famoso por las pirámides?", o:["Perú","México","Egipto","India"], c:2},
+  {q:"¿Qué ciudad nunca duerme?", o:["Tokio","Nueva York","Madrid","Dubái"], c:1},
+  {q:"¿Qué músculo es el más fuerte?", o:["Cuádriceps","Corazón","Mandíbula","Espalda"], c:2},
+  {q:"¿Cuál es el mar más salado?", o:["Caribe","Rojo","Muerto","Mediterráneo"], c:2},
+  {q:"¿Dónde está el Coliseo?", o:["Grecia","Roma","Francia","Turquía"], c:1},
+  {q:"¿Cuál es el país más frío?", o:["Noruega","Canadá","Rusia","Islandia"], c:2},
+  {q:"¿Cuál es la capital de Australia?", o:["Sídney","Canberra","Melbourne","Perth"], c:1}
+];
+
+function iniciarQuiz() {
+  const usuario = document.getElementById("usuario").value.trim();
+  if(usuario === "") return alert("Ingresa un usuario");
+
+  document.getElementById("inicio").classList.add("hidden");
+  const juego = document.getElementById("juego");
+  juego.classList.remove("hidden");
+  setTimeout(() => juego.classList.add("show"), 10);
+
+  mostrarVidas();
+  cargarPregunta();
+}
+
+function mostrarVidas() {
+  const hearts = "❤️".repeat(vidas) + "🖤".repeat(3 - vidas);
+  document.getElementById("vidas").textContent = hearts;
+}
+
+function cargarPregunta() {
+  bloqueo = false;
+
+  if(indice >= preguntas.length) return finalizar();
+
+  const p = preguntas[indice];
+  document.getElementById("pregunta").innerHTML = `(${indice+1}/${preguntas.length}) — ${p.q}`;
+
+  const opcionesDiv = document.getElementById("opciones");
+  opcionesDiv.innerHTML = "";
+
+  p.o.forEach((op, i) => {
+    const btn = document.createElement("button");
+    btn.textContent = op;
+    btn.onclick = () => seleccionar(i, btn);
+    opcionesDiv.appendChild(btn);
+  });
+}
+
+function seleccionar(i, btn) {
+  if(bloqueo) return;
+  bloqueo = true;
+
+  const correcta = preguntas[indice].c;
+  const botones = document.querySelectorAll("#opciones button");
+
+  botones[correcta].classList.add("correct");
+
+  if(i !== correcta) {
+    btn.classList.add("wrong");
+    vidas--;
+    mostrarVidas();
+
+    if(vidas <= 0) {
+      document.getElementById("pregunta").textContent = "Perdiste todas tus vidas 😢";
+      document.getElementById("opciones").innerHTML = "";
+      setTimeout(() => location.reload(), 1500);
+      return;
+    }
+  }
+
+  setTimeout(() => {
+    indice++;
+    cargarPregunta();
+  }, 1000);
+}
+
+function finalizar() {
+  if(vidas === 3) descuento = 25;
+  else if(vidas === 2) descuento = 15;
+  else descuento = 10;
+
+  const codigo = generarCodigo(descuento);
+
+  document.getElementById("juego").classList.add("hidden");
+
+  const final = document.getElementById("final");
+  final.classList.remove("hidden");
+  setTimeout(() => final.classList.add("show"), 10);
+
+  document.getElementById("resultado").textContent = `Felicidades, ganaste el ${descuento}% de descuento en Stryd!`;
+  document.getElementById("codigo").textContent = `Tu código es: ${codigo}`;
+}
+
+function generarCodigo(desc) {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  let cod = desc.toString();
+  while(cod.length < 10) cod += chars[Math.floor(Math.random()*chars.length)];
+  return cod;
+}
+</script>
+</body>
+</html>
